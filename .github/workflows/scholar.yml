@@ -3,7 +3,7 @@ name: Sync Google Scholar Publications
 on:
   schedule:
     - cron: "0 6 * * 1"  # Runs every Monday at 06:00 UTC
-  workflow_dispatch:      # Lets you run it on-demand from the GitHub Actions tab
+  workflow_dispatch:      # Allows manual runs from the GitHub Actions tab
 
 permissions:
   contents: write
@@ -20,8 +20,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install scholarly
-        run: pip install scholarly
+      - name: Install dependencies
+        run: pip install beautifulsoup4
 
       - name: Fetch Google Scholar publications
         run: python update_scholar.py

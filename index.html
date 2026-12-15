@@ -54,9 +54,7 @@
       letter-spacing: -0.01em;
       color: var(--text);
     }
-    .brand span {
-      color: var(--accent);
-    }
+    .brand span { color: var(--accent); }
     nav.tabs {
       display: flex;
       gap: 6px;
@@ -186,11 +184,6 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 24px;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-    }
 
     /* Cards */
     .card {
@@ -200,9 +193,7 @@
       padding: 26px 28px;
       transition: border-color 0.15s ease, transform 0.15s ease;
     }
-    .card:hover {
-      border-color: var(--border-hover);
-    }
+    .card:hover { border-color: var(--border-hover); }
     .card-header {
       display: flex;
       justify-content: space-between;
@@ -283,6 +274,7 @@
     .pub-links {
       display: flex;
       gap: 10px;
+      flex-shrink: 0;
     }
     .pub-links a {
       color: var(--accent);
@@ -311,7 +303,7 @@
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; padding: 28px; }
       .hero-stats { border-left: none; border-top: 1px solid var(--border); padding-left: 0; padding-top: 20px; }
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -338,8 +330,8 @@
         </p>
         <div class="social-links">
           <a class="social-pill" href="https://github.com/connor-davis3" target="_blank" rel="noopener">GitHub</a>
-          <a class="social-pill" href="davis.7669@osu.edu">Email</a>
-          <a class="social-pill" href="https://scholar.google.com/citations?user=YOUR_SCHOLAR_ID" target="_blank" rel="noopener">Google Scholar</a>
+          <a class="social-pill" href="mailto:you@example.com">Email</a>
+          <a class="social-pill" href="https://scholar.google.com/citations?user=a2bLW40AAAAJ&hl" target="_blank" rel="noopener">Google Scholar</a>
         </div>
       </div>
       <div class="hero-stats">
@@ -480,40 +472,55 @@
     if (['about', 'research', 'publications', 'software'].includes(initialHash)) {
       activateTab(initialHash);
     }
-  fetch('publications.json')
-  .then(res => {
-    if (!res.ok) throw new Error('Not generated yet');
-    return res.json();
-  })
-  .then(pubs => {
-    const container = document.getElementById('publications-list');
-    if (!pubs.length) {
-      container.innerHTML = '<p>No publications found yet.</p>';
-      return;
-    }
-    container.innerHTML = pubs.map(pub => {
-      const formattedAuthors = pub.authors.replace(/(C\.?\s*Davis|Connor\s+Davis)/gi, '<strong>$1</strong>');
-      const venueYear = [pub.venue ? `<em>${pub.venue}</em>` : '', pub.year ? `(${pub.year})` : '']
-        .filter(Boolean).join(' ');
-      const citeBadge = pub.citations > 0 ? `<span class="pill" style="margin-left:8px;">Cited by ${pub.citations}</span>` : '';
-      return `
-        <div class="pub-item">
-          <div>
-            <div class="pub-title">${pub.title} ${citeBadge}</div>
-            <div class="pub-meta">${formattedAuthors}${venueYear ? ' &mdash; ' + venueYear : ''}</div>
-          </div>
-          <div class="pub-links">
-            <a href="${pub.url}" target="_blank" rel="noopener">View Paper</a>
-          </div>
-        </div>
-      `;
-    }).join('');
-  })
-  .catch(() => {
-    document.getElementById('publications-list').innerHTML =
-      '<p>Publications will appear here once the Google Scholar sync workflow runs.</p>';
-  });
 
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    fetch('publications.json', { cache: 'no-store' })
+      .then(res => {
+        if (!res.ok) throw new Error('Not generated yet');
+        return res.json();
+      })
+      .then(pubs => {
+        const container = document.getElementById('publications-list');
+        if (!pubs.length) {
+          container.innerHTML = '<p>No publications found yet.</p>';
+          return;
+        }
+        container.innerHTML = pubs.map(pub => {
+          const safeAuthors = escapeHtml(pub.authors).replace(
+            /(C\.?\s*Davis|Connor\s+Davis)/gi,
+            '<strong>$1</strong>'
+          );
+          const safeVenue = escapeHtml(pub.venue);
+          const safeYear = escapeHtml(pub.year);
+          const venueYear = [safeVenue ? `<em>${safeVenue}</em>` : '', safeYear ? `(${safeYear})` : '']
+            .filter(Boolean)
+            .join(' ');
+          const citeBadge = pub.citations > 0
+            ? `<span class="pill" style="margin-left:8px;">Cited by ${pub.citations}</span>`
+            : '';
+
+          return `
+            <div class="pub-item">
+              <div>
+                <div class="pub-title">${escapeHtml(pub.title)} ${citeBadge}</div>
+                <div class="pub-meta">${safeAuthors}${venueYear ? ' &mdash; ' + venueYear : ''}</div>
+              </div>
+              <div class="pub-links">
+                <a href="${escapeHtml(pub.url)}" target="_blank" rel="noopener">View Paper</a>
+              </div>
+            </div>
+          `;
+        }).join('');
+      })
+      .catch(() => {
+        document.getElementById('publications-list').innerHTML =
+          '<p>Publications will appear here once the Google Scholar sync workflow runs.</p>';
+      });
   </script>
 </body>
 </html>
