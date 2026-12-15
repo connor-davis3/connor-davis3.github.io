@@ -415,28 +415,12 @@
 
     <!-- PUBLICATIONS TAB -->
     <section id="publications" class="tab-panel">
-      <h2 class="section-title">Publications</h2>
-      <div class="card">
-        <div class="pub-item">
-          <div>
-            <div class="pub-title">[Paper Title]</div>
-            <div class="pub-meta"><strong>C. Davis</strong>, [Co-authors] &mdash; <em>[Journal Name]</em> (2026)</div>
-          </div>
-          <div class="pub-links">
-            <a href="#" target="_blank" rel="noopener">DOI / Journal</a>
-            <a href="#" target="_blank" rel="noopener">arXiv</a>
-          </div>
-        </div>
-
-        <div class="pub-item">
-          <div>
-            <div class="pub-title">[Second Paper or Conference Presentation Title]</div>
-            <div class="pub-meta"><strong>C. Davis</strong>, [Co-authors] &mdash; <em>[Conference / Journal]</em> (2025)</div>
-          </div>
-          <div class="pub-links">
-            <a href="#" target="_blank" rel="noopener">PDF / Abstract</a>
-          </div>
-        </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+        <h2 class="section-title" style="margin-bottom:0;">Publications</h2>
+        <a class="social-pill" href="https://scholar.google.com/citations?user=YOUR_SCHOLAR_ID" target="_blank" rel="noopener">View on Google Scholar &rarr;</a>
+      </div>
+      <div class="card" id="publications-list">
+        <p>Loading publications...</p>
       </div>
     </section>
 
@@ -496,6 +480,40 @@
     if (['about', 'research', 'publications', 'software'].includes(initialHash)) {
       activateTab(initialHash);
     }
+  fetch('publications.json')
+  .then(res => {
+    if (!res.ok) throw new Error('Not generated yet');
+    return res.json();
+  })
+  .then(pubs => {
+    const container = document.getElementById('publications-list');
+    if (!pubs.length) {
+      container.innerHTML = '<p>No publications found yet.</p>';
+      return;
+    }
+    container.innerHTML = pubs.map(pub => {
+      const formattedAuthors = pub.authors.replace(/(C\.?\s*Davis|Connor\s+Davis)/gi, '<strong>$1</strong>');
+      const venueYear = [pub.venue ? `<em>${pub.venue}</em>` : '', pub.year ? `(${pub.year})` : '']
+        .filter(Boolean).join(' ');
+      const citeBadge = pub.citations > 0 ? `<span class="pill" style="margin-left:8px;">Cited by ${pub.citations}</span>` : '';
+      return `
+        <div class="pub-item">
+          <div>
+            <div class="pub-title">${pub.title} ${citeBadge}</div>
+            <div class="pub-meta">${formattedAuthors}${venueYear ? ' &mdash; ' + venueYear : ''}</div>
+          </div>
+          <div class="pub-links">
+            <a href="${pub.url}" target="_blank" rel="noopener">View Paper</a>
+          </div>
+        </div>
+      `;
+    }).join('');
+  })
+  .catch(() => {
+    document.getElementById('publications-list').innerHTML =
+      '<p>Publications will appear here once the Google Scholar sync workflow runs.</p>';
+  });
+
   </script>
 </body>
 </html>
