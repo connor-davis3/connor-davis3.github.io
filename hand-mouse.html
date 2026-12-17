@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Hand Mouse — Web Demo</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --aim: #e879f9;
+      --action: #facc15;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0d131f;
+    }
+
+    header h1 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+    header a { color: var(--accent); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+
+    .layout {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 20px 60px;
+      display: grid;
+      grid-template-columns: 640px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    video { display: none; }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      padding: 8px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #0b0e14;
+      border-color: var(--accent);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.82rem;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; }
+    .stat-val { font-weight: 700; margin-top: 2px; font-family: monospace; font-size: 0.85rem; }
+
+    .hint {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 6px 0 12px;
+    }
+
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .target-btn {
+      padding: 18px 12px;
+      font-size: 0.88rem;
+      background: #0f172a;
+      border: 1px dashed #334155;
+      border-radius: 8px;
+      color: var(--text);
+      text-align: center;
+    }
+    .target-btn.clicked { background: #14532d; border-color: var(--ok); }
+
+    .scroll-box {
+      height: 210px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .scroll-item {
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+    }
+
+    /* Virtual Cursor */
+    #virtual-cursor {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--aim);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      display: none;
+      box-shadow: 0 0 12px rgba(232, 121, 249, 0.65);
+    }
+    #virtual-cursor::after {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 4px; height: 4px;
+      background: var(--aim);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #virtual-cursor.locked { border-color: var(--ok); }
+    #virtual-cursor.touching { background: rgba(250, 204, 21, 0.4); border-color: var(--action); }
+    #virtual-cursor.scrolling { border-color: var(--accent); border-style: dashed; }
+
+    #toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ok);
+      color: #0b0e14;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      z-index: 10001;
+      display: none;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Virtual Hand Mouse — Dual Control Zones</h1>
+    <a href="index.html#software">&larr; Back to Software</a>
+  </header>
+
+  <div class="layout">
+    <!-- Left: Camera + Controls -->
+    <div class="card">
+      <div class="video-wrap">
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="overlay" width="640" height="480"></canvas>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" class="primary">Start Camera</button>
+        <button id="centerBtn">Center Boxes [C]</button>
+        <button id="swapBtn">Swap Hands [F9]</button>
+        <button id="pauseBtn">Mouse / Kbd [F8]</button>
+        <button id="shrinkBtn">Aim Box - [[]</button>
+        <button id="growBtn">Aim Box + []]</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">Mode</div>
+          <div class="stat-val" id="modeVal">IDLE</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Aim / Action</div>
+          <div class="stat-val" id="handVal">R / L</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Tap Gap</div>
+          <div class="stat-val" id="tapVal">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Sandbox -->
+    <div class="card">
+      <h2 style="margin:0 0 6px; font-size:1.05rem;">Interactive Demo Sandbox</h2>
+      <p class="hint">
+        Runs locally in your browser via MediaPipe Hands (no video leaves your device).
+        <strong>Aim Hand</strong> moves the reticle inside the magenta box.
+        <strong>Action Hand</strong> taps <em>Thumb Tip → Index PIP</em> to click, holds to drag,
+        makes a <em>Peace Sign</em> and moves up/down to scroll the box below,
+        or holds <em>Both Fists</em> to pause/resume.
+      </p>
+
+      <div class="sandbox-grid">
+        <button class="target-btn" data-name="Target 1">Target 1<br><small>Clicks: 0</small></button>
+        <button class="target-btn" data-name="Target 2">Target 2<br><small>Clicks: 0</small></button>
+        <button class="target-btn" data-name="Target 3">Target 3<br><small>Clicks: 0</small></button>
+        <button class="target-btn" data-name="Target 4">Target 4<br><small>Clicks: 0</small></button>
+      </div>
+
+      <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px; text-transform:uppercase;">
+        Peace-Sign Scroll Test Area
+      </div>
+      <div class="scroll-box" id="scrollBox"></div>
+    </div>
+  </div>
+
+  <div id="virtual-cursor"></div>
+  <div id="toast"></div>
+
+  <script type="module">
+    import {
+      HandLandmarker,
+      FilesetResolver
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    // Populate scroll test box
+    const scrollBox = document.getElementById("scrollBox");
+    for (let i = 1; i <= 22; i++) {
+      const div = document.createElement("div");
+      div.className = "scroll-item";
+      div.textContent = `Row ${i} — Hold a peace sign with your Action Hand and move up/down to scroll`;
+      scrollBox.appendChild(div);
+    }
+
+    // --- TUNING SETTINGS (ported directly from Python) ---
+    const KNUCKLE_WEIGHT = 0.72;
+    const WRIST_WEIGHT = 0.14;
+    const THUMB_BASE_WEIGHT = 0.14;
+
+    let aimBoxW = 172;
+    let aimBoxH = 86;
+    const BOX_ASPECT = aimBoxH / aimBoxW;
+    let aimOnRight = true;
+    let aimOffsetX = 140, aimOffsetY = 0;
+    const ACTION_BOX_W = 152, ACTION_BOX_H = 110;
+    let actionOffsetX = -140, actionOffsetY = 0;
+
+    const DOWNWARD_REACH_MULT = 1.40;
+    const PRECISION_POWER_X = 1.60;
+    const PRECISION_POWER_Y = 1.38;
+    const CORNER_BOOST_X = 1.22;
+    const CORNER_BOOST_Y = 1.24;
+    const EDGE_OVERSHOOT = 1.05;
+
+    const ONE_EURO_MIN_CUTOFF = 0.17;
+    const ONE_EURO_BETA = 0.062;
+    const LOCK_RADIUS = 6.0;
+    const BREAKOUT_RADIUS = 9.0;
+    const SLOW_GLIDE_ALPHA = 0.22;
+    const FAST_GLIDE_ALPHA = 0.82;
+    const GLIDE_RAMP_DIST = 120.0;
+
+    const FIST_CURL_MAX_ANGLE = 112.0;
+    const FIST_TIP_MCP_MAX_RATIO = 0.72;
+    const BOTH_FIST_KBD_TIME = 0.45;
+    const FIST_TOGGLE_COOLDOWN = 1.00;
+
+    const THUMB_INDEX_PIP_DIST = 0.68;
+    const THUMB_RELEASE_MARGIN = 0.14;
+    const TAP_CONFIRM_FRAMES = 2;
+    const TAP_COOLDOWN = 0.15;
+
+    const SCROLL_ENTER_ANGLE = 118.0;
+    const SCROLL_EXIT_ANGLE = 104.0;
+    const SCROLL_PINKY_MAX_ANGLE = 135.0;
+    const SCROLL_ENTER_FRAMES = 2;
+    const SCROLL_DEADZONE_PX = 6.0;
+    const SCROLL_SPEED_PX = 0.65;
+
+    const HAND_CONNECTIONS = [
+      [0,1],[1,2],[2,3],[3,4],
+      [0,5],[5,6],[6,7],[7,8],
+      [5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],
+      [13,17],[0,17],[17,18],[18,19],[19,20]
+    ];
+
+    class OneEuroFilter {
+      constructor(minCutoff = 0.17, beta = 0.062, dCutoff = 1.5) {
+        this.minCutoff = minCutoff;
+        this.beta = beta;
+        this.dCutoff = dCutoff;
+        this.xPrev = null;
+        this.dxPrev = 0;
+        this.tPrev = null;
+      }
+      alpha(cutoff, dt) {
+        const tau = 1.0 / (2.0 * Math.PI * cutoff);
+        return 1.0 / (1.0 + tau / dt);
+      }
+      reset() { this.xPrev = null; this.dxPrev = 0; this.tPrev = null; }
+      filter(x, t) {
+        if (this.tPrev === null) { this.xPrev = x; this.tPrev = t; return [x, 0]; }
+        const dt = Math.max(t - this.tPrev, 1e-4);
+        this.tPrev = t;
+        const dx = (x - this.xPrev) / dt;
+        const aD = this.alpha(this.dCutoff, dt);
+        const dxHat = aD * dx + (1 - aD) * this.dxPrev;
+        this.dxPrev = dxHat;
+        const a = this.alpha(this.minCutoff + this.beta * Math.abs(dxHat), dt);
+        const xHat = a * x + (1 - a) * this.xPrev;
+        this.xPrev = xHat;
+        return [xHat, dxHat];
+      }
+    }
+
+    const clip = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    function dist3(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+    }
+    function dist2(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function angle3d(a, b, c) {
+      const bax = a.x - b.x, bay = a.y - b.y, baz = a.z - b.z;
+      const bcx = c.x - b.x, bcy = c.y - b.y, bcz = c.z - b.z;
+      const dot = bax * bcx + bay * bcy + baz * bcz;
+      const mag = Math.hypot(bax, bay, baz) * Math.hypot(bcx, bcy, bcz) + 1e-6;
+      return Math.acos(clip(dot / mag, -1, 1)) * (180 / Math.PI);
+    }
+
+    function fingerStraightness(lm, mcp, pip, dip, tip) {
+      return 0.65 * angle3d(lm[mcp], lm[pip], lm[dip]) + 0.35 * angle3d(lm[pip], lm[dip], lm[tip]);
+    }
+
+    function isHandFist(lm) {
+      const idx = fingerStraightness(lm, 5, 6, 7, 8);
+      const mid = fingerStraightness(lm, 9, 10, 11, 12);
+      const rng = fingerStraightness(lm, 13, 14, 15, 16);
+      const pnk = fingerStraightness(lm, 17, 18, 19, 20);
+      const meanAng = (idx + mid + rng + pnk) * 0.25;
+      const palmLen = Math.max(dist2(lm[9], lm[0]), 1e-4);
+      const tipRatio = (dist2(lm[8], lm[5]) + dist2(lm[12], lm[9]) + dist2(lm[16], lm[13])) / (3 * palmLen);
+      return (meanAng < FIST_CURL_MAX_ANGLE && idx < FIST_CURL_MAX_ANGLE + 8) ||
+             (tipRatio < FIST_TIP_MCP_MAX_RATIO && idx < 122 && mid < 122);
+    }
+
+    function thumbToIndexPipRatio(lm) {
+      const kw3 = Math.max(dist3(lm[17], lm[5]), 1e-4);
+      const kw2 = Math.max(dist2(lm[17], lm[5]), 1e-4);
+      return 0.40 * (dist2(lm[4], lm[6]) / kw2) + 0.60 * (dist3(lm[4], lm[6]) / kw3);
+    }
+
+    function computeAnchor(lm, w, h) {
+      const kmx = 0.5 * (lm[5].x + lm[9].x);
+      const kmy = 0.5 * (lm[5].y + lm[9].y);
+      const tw = KNUCKLE_WEIGHT + WRIST_WEIGHT + THUMB_BASE_WEIGHT;
+      // Mirrored x coordinate so screen matches natural mirror view
+      const ax = (1 - (KNUCKLE_WEIGHT * kmx + WRIST_WEIGHT * lm[0].x + THUMB_BASE_WEIGHT * lm[1].x) / tw) * w;
+      const ay = ((KNUCKLE_WEIGHT * kmy + WRIST_WEIGHT * lm[0].y + THUMB_BASE_WEIGHT * lm[1].y) / tw) * h;
+      return [ax, ay];
+    }
+
+    function mapAimToScreen(ax, ay, x1, y1, x2, y2) {
+      const cx = 0.5 * (x1 + x2), cy = 0.5 * (y1 + y2);
+      const halfW = Math.max(0.5 * (x2 - x1), 1);
+      const halfH = Math.max(0.5 * (y2 - y1), 1);
+
+      let nx = (ax - cx) / halfW;
+      let ny = (ay - cy) / (nySign(ay - cy) > 0 ? halfH * DOWNWARD_REACH_MULT : halfH);
+      nx = clip(nx, -EDGE_OVERSHOOT, EDGE_OVERSHOOT);
+      ny = clip(ny, -EDGE_OVERSHOOT, EDGE_OVERSHOOT);
+
+      const cxCurve = Math.sign(nx) * Math.pow(Math.min(Math.abs(nx), 1), PRECISION_POWER_X) * CORNER_BOOST_X;
+      const cyCurve = Math.sign(ny) * Math.pow(Math.min(Math.abs(ny), 1), PRECISION_POWER_Y) * CORNER_BOOST_Y;
+      return [
+        clip(0.5 + 0.5 * cxCurve, 0, 1) * window.innerWidth,
+        clip(0.5 + 0.5 * cyCurve, 0, 1) * window.innerHeight
+      ];
+    }
+    const nySign = (v) => (v >= 0 ? 1 : -1);
+
+    // --- DOM & STATE ---
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("overlay");
+    const ctx = canvas.getContext("2d");
+    const cursorEl = document.getElementById("virtual-cursor");
+    const toastEl = document.getElementById("toast");
+    const modeVal = document.getElementById("modeVal");
+    const handVal = document.getElementById("handVal");
+    const tapVal = document.getElementById("tapVal");
+
+    let handLandmarker = null;
+    let running = false;
+    let mouseEnabled = true;
+    let aimAutoCentered = false, actionAutoCentered = false;
+    let lastAimAnchor = null, lastActionAnchor = null;
+
+    const filterX = new OneEuroFilter(ONE_EURO_MIN_CUTOFF, ONE_EURO_BETA);
+    const filterY = new OneEuroFilter(ONE_EURO_MIN_CUTOFF, ONE_EURO_BETA);
+    const scrollFilterY = new OneEuroFilter(0.50, 0.08);
+    const tapFilter = new OneEuroFilter(9.0, 0.45);
+
+    let currX = window.innerWidth / 2, currY = window.innerHeight / 2;
+    let anchorLockX = currX, anchorLockY = currY;
+    let isLocked = true;
+
+    let bothFistStart = null, lastKbdToggleTime = 0;
+    let isTouching = false, touchFrames = 0, lastTapRelease = 0;
+    let isScrolling = false, scrollEnterFrames = 0, scrollExitFrames = 0, scrollOriginY = null;
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 650);
+    }
+
+    document.querySelectorAll(".target-btn").forEach((btn) => {
+      let count = 0;
+      btn.addEventListener("click", () => {
+        count++;
+        btn.classList.add("clicked");
+        btn.innerHTML = `${btn.dataset.name}<br><small>Clicks: ${count}</small>`;
+        setTimeout(() => btn.classList.remove("clicked"), 280);
+      });
+    });
+
+    function triggerClickAt(x, y) {
+      showToast("TAP CLICK!");
+      const el = document.elementFromPoint(x, y);
+      if (el && el.closest(".target-btn")) el.closest(".target-btn").click();
+    }
+
+    function centerBoxes() {
+      const w = canvas.width, h = canvas.height;
+      if (lastAimAnchor) {
+        aimOffsetX = clip(lastAimAnchor[0] - w / 2, -w * 0.4, w * 0.4);
+        aimOffsetY = clip(lastAimAnchor[1] - h / 2, -h * 0.38, h * 0.38);
+      }
+      if (lastActionAnchor) {
+        actionOffsetX = clip(lastActionAnchor[0] - w / 2, -w * 0.4, w * 0.4);
+        actionOffsetY = clip(lastActionAnchor[1] - h / 2, -h * 0.38, h * 0.38);
+      }
+      filterX.reset(); filterY.reset();
+    }
+
+    function swapHands() {
+      aimOnRight = !aimOnRight;
+      [aimOffsetX, actionOffsetX] = [actionOffsetX, aimOffsetX];
+      [aimOffsetY, actionOffsetY] = [actionOffsetY, aimOffsetY];
+      aimAutoCentered = false; actionAutoCentered = false;
+      handVal.textContent = aimOnRight ? "R / L" : "L / R";
+      filterX.reset(); filterY.reset();
+    }
+
+    function toggleMouseMode() {
+      mouseEnabled = !mouseEnabled;
+      isTouching = false; isScrolling = false;
+      filterX.reset(); filterY.reset();
+      modeVal.textContent = mouseEnabled ? "MOUSE" : "PAUSED";
+    }
+
+    document.getElementById("centerBtn").addEventListener("click", centerBoxes);
+    document.getElementById("swapBtn").addEventListener("click", swapHands);
+    document.getElementById("pauseBtn").addEventListener("click", toggleMouseMode);
+    document.getElementById("shrinkBtn").addEventListener("click", () => {
+      aimBoxW = Math.max(96, aimBoxW - 14);
+      aimBoxH = Math.round(aimBoxW * BOX_ASPECT);
+    });
+    document.getElementById("growBtn").addEventListener("click", () => {
+      aimBoxW = Math.min(280, aimBoxW + 14);
+      aimBoxH = Math.round(aimBoxW * BOX_ASPECT);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "c") centerBoxes();
+      if (e.key.toLowerCase() === "s" || e.key === "F9") swapHands();
+      if (e.key === "F8") toggleMouseMode();
+      if (e.key === "[") { aimBoxW = Math.max(96, aimBoxW - 14); aimBoxH = Math.round(aimBoxW * BOX_ASPECT); }
+      if (e.key === "]") { aimBoxW = Math.min(280, aimBoxW + 14); aimBoxH = Math.round(aimBoxW * BOX_ASPECT); }
+    });
+
+    function drawSkeleton(lm, color, label) {
+      const w = canvas.width, h = canvas.height;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      for (const [s, e] of HAND_CONNECTIONS) {
+        ctx.beginPath();
+        ctx.moveTo((1 - lm[s].x) * w, lm[s].y * h);
+        ctx.lineTo((1 - lm[e].x) * w, lm[e].y * h);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#22c55e";
+      for (const p of lm) {
+        ctx.beginPath();
+        ctx.arc((1 - p.x) * w, p.y * h, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = color;
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(label, Math.max(8, (1 - lm[0].x) * w - 28), Math.max(18, lm[0].y * h - 10));
+    }
+
+    async function initAndStart() {
+      modeVal.textContent = "LOADING...";
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 2,
+        minHandDetectionConfidence: 0.50,
+        minHandPresenceConfidence: 0.48,
+        minTrackingConfidence: 0.48
+      });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+      video.srcObject = stream;
+      await video.play();
+      running = true;
+      cursorEl.style.display = "block";
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      if (!running) initAndStart();
+    });
+
+    function loop() {
+      if (!running) return;
+      const nowMs = performance.now();
+      const now = nowMs / 1000;
+      const w = canvas.width, h = canvas.height;
+
+      // Mirror webcam frame
+      ctx.save();
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.restore();
+
+      const res = handLandmarker.detectForVideo(video, nowMs);
+      let aimLm = null, actionLm = null, twoHands = false;
+
+      if (res.landmarks && res.landmarks.length) {
+        const list = res.landmarks.map(lm => {
+          const [ax, ay] = computeAnchor(lm, w, h);
+          return { ax, ay, lm };
+        }).sort((a, b) => a.ax - b.ax);
+
+        if (list.length >= 2) {
+          twoHands = true;
+          if (aimOnRight) { actionLm = list[0].lm; aimLm = list[list.length - 1].lm; }
+          else { aimLm = list[0].lm; actionLm = list[list.length - 1].lm; }
+        } else {
+          aimLm = list[0].lm;
+          actionLm = list[0].lm;
+        }
+      }
+
+      // Both-fists toggle for Mouse <-> Paused
+      if (twoHands && isHandFist(aimLm) && isHandFist(actionLm)) {
+        if (now - lastKbdToggleTime > FIST_TOGGLE_COOLDOWN) {
+          if (bothFistStart === null) bothFistStart = now;
+          else if (now - bothFistStart >= BOTH_FIST_KBD_TIME) {
+            toggleMouseMode();
+            lastKbdToggleTime = now;
+            bothFistStart = null;
+          }
+        }
+      } else { bothFistStart = null; }
+
+      // Auto-center boxes on first sight
+      if (mouseEnabled && aimLm && !aimAutoCentered) {
+        const [ax, ay] = computeAnchor(aimLm, w, h);
+        aimOffsetX = clip(ax - w / 2, -w * 0.4, w * 0.4);
+        aimOffsetY = clip(ay - h / 2, -h * 0.38, h * 0.38);
+        aimAutoCentered = true;
+      }
+      if (mouseEnabled && twoHands && actionLm && !actionAutoCentered) {
+        const [ax, ay] = computeAnchor(actionLm, w, h);
+        actionOffsetX = clip(ax - w / 2, -w * 0.4, w * 0.4);
+        actionOffsetY = clip(ay - h / 2, -h * 0.38, h * 0.38);
+        actionAutoCentered = true;
+      }
+
+      const aimX1 = (w - aimBoxW) / 2 + aimOffsetX, aimY1 = (h - aimBoxH) / 2 + aimOffsetY;
+      const aimX2 = aimX1 + aimBoxW, aimY2 = aimY1 + aimBoxH;
+      const actX1 = (w - ACTION_BOX_W) / 2 + actionOffsetX, actY1 = (h - ACTION_BOX_H) / 2 + actionOffsetY;
+
+      ctx.strokeStyle = mouseEnabled ? "#e879f9" : "#64748b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(aimX1, aimY1, aimBoxW, aimBoxH);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(`AIM (${aimOnRight ? "R" : "L"})`, aimX1, Math.max(16, aimY1 - 6));
+
+      ctx.strokeStyle = mouseEnabled ? "#facc15" : "#64748b";
+      ctx.strokeRect(actX1, actY1, ACTION_BOX_W, ACTION_BOX_H);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillText(`ACTION (${aimOnRight ? "L" : "R"})`, actX1, Math.max(16, actY1 - 6));
+
+      if (!mouseEnabled) {
+        if (aimLm) drawSkeleton(aimLm, "#94a3b8", "PAUSED");
+        if (actionLm && actionLm !== aimLm) drawSkeleton(actionLm, "#94a3b8", "PAUSED");
+        modeVal.textContent = "PAUSED";
+      } else {
+        if (aimLm) {
+          const [ax, ay] = computeAnchor(aimLm, w, h);
+          lastAimAnchor = [ax, ay];
+          drawSkeleton(aimLm, twoHands ? "#e879f9" : "#ffffff", twoHands ? "AIM" : "1-HAND");
+          const [txRaw, tyRaw] = mapAimToScreen(ax, ay, aimX1, aimY1, aimX2, aimY2);
+          const [fx] = filterX.filter(txRaw, now);
+          const [fy] = filterY.filter(tyRaw, now);
+
+          const dist = Math.hypot(fx - anchorLockX, fy - anchorLockY);
+          if (isLocked && dist > BREAKOUT_RADIUS) isLocked = false;
+          else if (!isLocked && dist < LOCK_RADIUS) { isLocked = true; anchorLockX = currX; anchorLockY = currY; }
+
+          if (!isLocked) {
+            const ramp = clip(dist / GLIDE_RAMP_DIST, 0, 1);
+            const alpha = SLOW_GLIDE_ALPHA + ramp * (FAST_GLIDE_ALPHA - SLOW_GLIDE_ALPHA);
+            currX += alpha * (fx - currX);
+            currY += alpha * (fy - currY);
+            anchorLockX = currX; anchorLockY = currY;
+          }
+        }
+
+        if (actionLm) {
+          const [actX, actY] = computeAnchor(actionLm, w, h);
+          lastActionAnchor = [actX, actY];
+          if (twoHands) drawSkeleton(actionLm, "#facc15", "ACTION");
+
+          const idxA = fingerStraightness(actionLm, 5, 6, 7, 8);
+          const midA = fingerStraightness(actionLm, 9, 10, 11, 12);
+          const rngA = fingerStraightness(actionLm, 13, 14, 15, 16);
+          const pnkA = fingerStraightness(actionLm, 17, 18, 19, 20);
+          const allOpen = idxA > 152 && midA > 152 && rngA > 150 && pnkA > 145;
+          const scrollPose = !allOpen && idxA > SCROLL_ENTER_ANGLE && midA > SCROLL_ENTER_ANGLE && pnkA < SCROLL_PINKY_MAX_ANGLE;
+
+          const [fyScroll] = scrollFilterY.filter(actY, now);
+          if (!isScrolling) {
+            if (scrollPose) {
+              if (++scrollEnterFrames >= SCROLL_ENTER_FRAMES) {
+                isScrolling = true; scrollEnterFrames = 0; scrollExitFrames = 0; scrollOriginY = fyScroll;
+              }
+            } else scrollEnterFrames = 0;
+          } else {
+            const exitPose = idxA < SCROLL_EXIT_ANGLE || midA < SCROLL_EXIT_ANGLE || allOpen;
+            if (exitPose) {
+              if (++scrollExitFrames >= 3) { isScrolling = false; scrollExitFrames = 0; scrollOriginY = null; }
+            } else {
+              scrollExitFrames = 0;
+              const dy = fyScroll - scrollOriginY;
+              if (Math.abs(dy) > SCROLL_DEADZONE_PX) scrollBox.scrollTop += dy * SCROLL_SPEED_PX;
+            }
+          }
+
+          const [tapGap] = tapFilter.filter(thumbToIndexPipRatio(actionLm), now);
+          tapVal.textContent = tapGap.toFixed(2);
+          if (!isScrolling) {
+            if (!isTouching && tapGap < THUMB_INDEX_PIP_DIST && now - lastTapRelease > TAP_COOLDOWN) {
+              if (++touchFrames >= TAP_CONFIRM_FRAMES) {
+                isTouching = true; touchFrames = 0;
+                triggerClickAt(currX, currY);
+              }
+            } else if (isTouching && tapGap > THUMB_INDEX_PIP_DIST + THUMB_RELEASE_MARGIN) {
+              isTouching = false; lastTapRelease = now;
+            } else if (!isTouching) { touchFrames = 0; }
+          }
+        }
+
+        cursorEl.style.left = `${currX}px`;
+        cursorEl.style.top = `${currY}px`;
+        cursorEl.classList.toggle("locked", isLocked);
+        cursorEl.classList.toggle("touching", isTouching);
+        cursorEl.classList.toggle("scrolling", isScrolling);
+        modeVal.textContent = isScrolling ? "SCROLL" : (isTouching ? "CLICK" : (isLocked ? "LOCK" : "GLIDE"));
+      }
+
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
