@@ -142,6 +142,27 @@
       border-color: var(--accent);
       color: var(--accent);
     }
+    .launch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: #090C12;
+      background: linear-gradient(135deg, var(--accent), #7DD3FC);
+      border: 1px solid var(--accent);
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+      transition: 0.15s ease;
+      cursor: pointer;
+    }
+    .launch-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.4);
+      filter: brightness(1.05);
+    }
     .hero-stats {
       display: grid;
       grid-template-columns: 1fr;
@@ -197,7 +218,7 @@
     .card-header {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 12px;
       flex-wrap: wrap;
       margin-bottom: 12px;
@@ -310,7 +331,7 @@
 <body>
   <div class="topbar">
     <div class="topbar-inner">
-      <div class="brand">Connor Davis <span>/ Physics &amp; Software</span></div>
+      <div class="brand">Connor Davis <span>/ Chemical Physics &amp; Scientific Software</span></div>
       <nav class="tabs" aria-label="Primary sections">
         <button class="tab-btn active" data-tab="about">About</button>
         <button class="tab-btn" data-tab="research">Research</button>
@@ -332,7 +353,7 @@
           </p>
           <div class="social-links">
             <a class="social-pill" href="https://github.com/connor-davis3" target="_blank" rel="noopener">GitHub</a>
-            <a class="social-pill" href="mailto:you@example.com">Email</a>
+            <a class="social-pill" href="davis.7669@osu.edu">Email</a>
             <a class="social-pill" href="https://scholar.google.com/citations?user=YOUR_SCHOLAR_ID" target="_blank" rel="noopener">Google Scholar</a>
           </div>
         </div>
@@ -359,10 +380,11 @@
             <span class="card-title">Biography</span>
           </div>
           <p>
-            [Write 1–2 short paragraphs about your academic background, current research group, and scientific interests.]
+            Connor Davis recieved his educational foundation through his time being home educated by his mother Cathy Davis. Upon graduating highschool he attended Wheaton College (IL) where he double majored in physics and chemistry.
+            After graduating from Wheaton College in 2024 he began working towards a PhD in Chemical Physics at The Ohio State University working under Dr. Robert Baker.
           </p>
           <p>
-            [Optional second paragraph highlighting your work building optical instrumentation or open educational simulation tools.]
+            His research experience began at Wheaton College where he first worked with Dr. Allison Dick with inorganic synthesis un
           </p>
         </div>
 
@@ -385,7 +407,7 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">[Ultrafast XUV Spectroscopy / Area 1: High-Harmonic Generation &amp; XUV Beamlines]</span>
+            <span class="card-title">Ultrafast Time Resolved XUV Spectroscopy</span>
             <span class="pill">Current</span>
           </div>
           <p>
@@ -421,30 +443,18 @@
       <h2 class="section-title">Software</h2>
       <div class="card">
         <div class="card-header">
-          <span class="card-title">pySpectre</span>
-          <span class="pill">Interactive Web App Coming Soon</span>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span class="card-title">pySpectre</span>
+            <span class="pill">Web Application</span>
+          </div>
+          <!-- Update href to your deployed backend URL (e.g., https://pyspectre-api.onrender.com or /pyspectre) -->
+          <a id="launchPySpectreBtn" class="launch-btn" href="pyspectre.html" target="_blank" rel="noopener">
+            Launch pySpectre Workbench &rarr;
+          </a>
         </div>
         <p style="margin-bottom: 22px;">
-          An interactive simulation suite and quantitative problem workbench for grazing-incidence XUV optics, high-harmonic generation (HHG), and photoemission spectroscopy.
+          An interactive educational suite containing informational modules, interactive optical component library, interactive spectrometer design, and educational practice problems. This application is actively being developed. Email suggestions or corrections to davis.7669@osu.edu.
         </p>
-        <div class="grid-2">
-          <div class="module-box">
-            <h4>Unit Conversions &amp; Scales</h4>
-            <p>Convert across wavelength (nm, &Aring;), photon energy (eV, meV), wavenumber (cm<sup>&minus;1</sup>), and optical frequency (THz).</p>
-          </div>
-          <div class="module-box">
-            <h4>VLS Flat-Field Ray Tracing</h4>
-            <p>Simulate grazing-incidence grating diffraction, angular dispersion, and detector focal planes in the XUV regime.</p>
-          </div>
-          <div class="module-box">
-            <h4>Photoemission &amp; Electron Analyzers</h4>
-            <p>Model XPS core-level binding energy conservation, pass energy resolution, and hemispherical analyzer geometry.</p>
-          </div>
-          <div class="module-box">
-            <h4>Ultrafast HHG Sources</h4>
-            <p>Calculate ponderomotive energy, high-harmonic cutoff laws, and harmonic order selection.</p>
-          </div>
-        </div>
       </div>
     </section>
   </div>
