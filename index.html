@@ -320,6 +320,35 @@
       flex-wrap: wrap;
       gap: 12px;
     }
+    .software-filters {
+      display: flex;
+      gap: 8px;
+       flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .filter-btn {
+      padding: 7px 15px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #94A3B8;
+      background: #0F172A;
+      border: 1px solid #1E293B;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      color: #E2E8F0;
+      border-color: #38BDF8;
+    }
+
+    .filter-btn.active {
+      color: #0B0E14;
+      background: #38BDF8;
+      border-color: #38BDF8;
+    }
 
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; padding: 28px; }
@@ -331,7 +360,7 @@
 <body>
   <div class="topbar">
     <div class="topbar-inner">
-      <div class="brand">Curio Scientific <span>/Physics, Chemistry &amp; Scientific Software</span></div>
+      <div class="brand">Physics, Chemistry &amp; Scientific Software</span></div>
       <nav class="tabs" aria-label="Primary sections">
         <button class="tab-btn active" data-tab="about">About</button>
         <button class="tab-btn" data-tab="research">Research</button>
@@ -346,7 +375,7 @@
     <section id="about" class="tab-panel active">
       <section class="hero">
         <div>
-          <div class="eyebrow">Ultrafast Optics &bull; XUV Spectroscopy &bull; Scientific Software</div>
+          <div class="eyebrow">Ultrafast Spectroscopy &bull; Scientific Programming &bull; Data Analysis</div>
           <h1>Connor Davis</h1>
           <p class="tagline">
             [Your Role / Title, e.g., Physics Researcher at The Ohio State University] focusing on extreme ultraviolet (XUV) spectroscopy, high-harmonic generation, and interactive simulation tools.
@@ -364,11 +393,11 @@
           </div>
           <div class="stat-box">
             <div class="stat-label">Research Domain</div>
-            <div class="stat-value">Ultrafast XUV &amp; Photoemission</div>
+            <div class="stat-value">Ultrafast XUV Spectroscopy</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Featured Tool</div>
-            <div class="stat-value">pySpectre Simulation Workbench</div>
+            <div class="stat-label">Featured Software</div>
+            <div class="stat-value">pySpectre</div>
           </div>
         </div>
       </section>
@@ -440,23 +469,67 @@
     <!-- SOFTWARE TAB -->
     <section id="software" class="tab-panel">
       <h2 class="section-title">Software</h2>
-      <div class="card">
+
+      <div class="software-filters" role="tablist" aria-label="Filter software by category">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="research">Research Software</button>
+        <button class="filter-btn" data-filter="educational">Educational Software</button>
+        <button class="filter-btn" data-filter="hobby">Hobby Projects</button>
+      </div>
+
+      <!-- EDUCATIONAL -->
+      <div class="card" data-category="educational">
         <div class="card-header">
           <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
             <span class="card-title">pySpectre</span>
             <span class="pill">Web Application</span>
           </div>
-          <!-- Update href to your deployed backend URL (e.g., https://pyspectre-api.onrender.com or /pyspectre) -->
           <a id="launchPySpectreBtn" class="launch-btn" href="pyspectre.html" target="_blank" rel="noopener">
             Launch pySpectre Workbench &rarr;
           </a>
         </div>
-        <p style="margin-bottom: 22px;">
-          An interactive educational suite containing informational modules, interactive optical component library, interactive spectrometer design, and educational practice problems. This application is actively being developed. Email suggestions or corrections to davis.7669@osu.edu.
+        <p style="margin-bottom: 0;">
+          An interactive educational suite containing informational modules, interactive optical component library, interactive spectrometer design, and educational practice problems. This application is actively being developed.
+        </p>
+      </div>
+
+      <!-- RESEARCH -->
+      <div class="card" data-category="research">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span class="card-title">Spectroscopy Workstation</span>
+            <span class="pill">Demo Coming Soon</span>
+          </div>
+        </div>
+        <p style="margin-bottom: 0;">
+          A complete end-to-end platform for instrument control, data acquisition, live data monitoring, data processing, and modeling.
+        </p>
+      </div>
+
+      <!-- HOBBY -->
+      <div class="card" data-category="hobby">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span class="card-title">Virtual Mouse</span>
+            <span class="pill">Details coming Soon</span>
+          </div>
+        </div>
+        <p style="margin-bottom: 0;">
+          Computer mouse controlled using hand movements monitored by computer vision. Designed to reduce wrist pain while working on the computer. Ideal for maintaining an ergonomic wrist position while browsing the web
+        </p>
+      </div>
+      <div class="card" data-category="hobby">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span class="card-title">Digital Picture Frame</span>
+            <span class="pill">Details coming Soon</span>
+          </div>
+        </div>
+        <p style="margin-bottom: 0;">
+          Digital Picture Frame that displays a slideshow of photos synced from a Google Drive folder.
         </p>
       </div>
     </section>
-  </div>
 
   <footer>
     <span>&copy; 2026 Connor Davis</span>
@@ -529,6 +602,18 @@
         document.getElementById('publications-list').innerHTML =
           '<p>Publications will appear here once the Google Scholar sync workflow runs.</p>';
       });
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const filter = btn.dataset.filter;
+      document.querySelectorAll("#software .card[data-category]").forEach((card) => {
+        card.style.display =
+          filter === "all" || card.dataset.category === filter ? "" : "none";
+      });
+    });
+  });
   </script>
 </body>
 </html>
